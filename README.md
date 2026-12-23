@@ -36,3 +36,29 @@ O GitHub Actions gera o APK a cada push na `main` e publica a release
   mais recente no GitHub, baixa o APK e abre a instalação por cima.
 - Assinatura fixa a partir desta versão: quem tinha a 1.0 precisa desinstalar
   uma vez e instalar a 1.1; depois atualiza por cima.
+
+## Versão 1.2
+
+- Correções do teste no aparelho: botões compactos, barra inferior menor
+  com ícones desenhados e nome embaixo, robozinho + DroidStore no topo,
+  sem botão Adicionar no topo e blocos de Configurações só com o título
+  (detalhes só dentro da opção aberta).
+- Ícone real de cada aplicativo: do aparelho quando instalado, do
+  repositório quando não está.
+- Todas as categorias da Play Store, do F-Droid e do TapTap, sem repetir,
+  com subcategorias; cada aplicativo só na categoria certa (Comunidade é
+  avaliação e comentário, não vitrine de destaques).
+- Botão + flutuante acima da barra inferior para subir APK do aparelho
+  (fica guardado na loja) ou adicionar pelo GitHub.
+- Página do aplicativo com capturas do README, descrição, novidades,
+  tamanho, downloads, versões antigas, permissões, licença, código aberto
+  e avaliações/comentários salvos neste aparelho.
+- Mods separados por tipo: original, premium e modificado.
+- Configurações na ordem da pesquisa das lojas: Atualizações, Downloads,
+  Personalização, Fontes, Notificações e Sobre — bloco só com o título,
+  detalhe dentro. Atualização automática com só Wi-Fi, notificações por
+  tipo, apagar APK depois de instalar, pasta de destino, fontes do GitHub
+  ligáveis, cache e espaço livre.
+- Código separado em módulos por função (catálogo/categorias, ícones,
+  detalhe, configurações, downloads, upload e rede), para crescer sem
+  misturar tudo num arquivo só.
