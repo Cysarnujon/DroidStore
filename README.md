@@ -62,3 +62,14 @@ O GitHub Actions gera o APK a cada push na `main` e publica a release
 - Código separado em módulos por função (catálogo/categorias, ícones,
   detalhe, configurações, downloads, upload e rede), para crescer sem
   misturar tudo num arquivo só.
+
+## Versão 1.3
+
+- Robo­zinho + DroidStore bem no centro da parte superior da página inicial.
+- No canto direito superior, botão de configurações só com o ícone de
+  engrenagem, sem texto.
+- Barra lateral esquerda (botão de menu no canto esquerdo superior) com
+  todas as categorias; tocar abre as subcategorias e leva para a categoria
+  escolhida.
+- Ícone novo do aplicativo, com cara de loja (toldo, vitrine e porta com
+  seta de download), adaptativo; desenho próprio, sem copiar a Play Store.

@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     internal var abaAtual = "Destaques"
     internal var telaAtual = "inicio"
     internal var tipoAtual = "Todos"
+    internal var categoriaExpandidaLateral = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +72,7 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
+        if (fecharBarraLateral()) return
         when {
             telaAtual == "personalizacao" -> mostrarConfiguracoes()
             emDetalhe || telaAtual != "inicio" -> mostrarInicio()
@@ -278,14 +280,52 @@ class MainActivity : Activity() {
         coluna.setPadding(dp(16), dp(18), dp(16), dp(96))
         rolagem.addView(coluna)
 
-        // Cabeçalho: robozinho + DroidStore juntos, como na referência
-        val cabecalho = LinearLayout(this)
-        cabecalho.orientation = LinearLayout.HORIZONTAL
-        cabecalho.gravity = Gravity.CENTER_VERTICAL
-        cabecalho.addView(iconeVetor("robo", verde, 34))
+        // Cabeçalho: robozinho + DroidStore bem no centro da parte superior;
+        // no canto direito, só o ícone de configurações (engrenagem).
+        val cabecalho = FrameLayout(this)
+        cabecalho.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
+        )
+        val centro = LinearLayout(this)
+        centro.orientation = LinearLayout.HORIZONTAL
+        centro.gravity = Gravity.CENTER_VERTICAL
+        centro.addView(iconeVetor("robo", verde, 34))
         val titulo = textoView("DroidStore", 24f, texto, true)
         titulo.setPadding(dp(8), 0, 0, 0)
-        cabecalho.addView(titulo)
+        centro.addView(titulo)
+        cabecalho.addView(
+            centro,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+        val btnMenu = FrameLayout(this)
+        btnMenu.background = fundoArredondado(superficie, 999)
+        btnMenu.addView(
+            iconeVetor("menu", texto, 24),
+            FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
+        )
+        btnMenu.contentDescription = "Abrir categorias"
+        btnMenu.setOnClickListener { abrirBarraLateral() }
+        cabecalho.addView(
+            btnMenu,
+            FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START or Gravity.CENTER_VERTICAL)
+        )
+        val btnConfiguracoes = FrameLayout(this)
+        btnConfiguracoes.background = fundoArredondado(superficie, 999)
+        val iconeConfiguracoes = iconeVetor("configuracoes", texto, 24)
+        btnConfiguracoes.addView(
+            iconeConfiguracoes,
+            FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
+        )
+        btnConfiguracoes.contentDescription = "Configurações"
+        btnConfiguracoes.setOnClickListener { mostrarConfiguracoes() }
+        cabecalho.addView(
+            btnConfiguracoes,
+            FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END or Gravity.CENTER_VERTICAL)
+        )
         coluna.addView(cabecalho)
 
         val busca = EditText(this)

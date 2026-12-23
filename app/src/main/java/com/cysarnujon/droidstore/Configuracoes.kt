@@ -99,7 +99,7 @@ fun MainActivity.botaoVoltarConfiguracoes(): View {
 }
 
 fun MainActivity.versaoAtual(): String =
-    try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2" } catch (e: Exception) { "1.2" }
+    try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3" } catch (e: Exception) { "1.3" }
 
 fun MainActivity.estaNoWifi(): Boolean {
     return try {

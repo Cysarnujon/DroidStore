@@ -86,6 +86,9 @@ class IconeVetor(context: Context, private val tipo: String, private val cor: In
                 retangulo(4f, 4f, 7f, 7f, 2f); retangulo(13f, 4f, 7f, 7f, 2f)
                 retangulo(4f, 13f, 7f, 7f, 2f); retangulo(13f, 13f, 7f, 7f, 2f)
             }
+            "menu" -> {
+                linha(5f, 7f, 19f, 7f); linha(5f, 12f, 19f, 12f); linha(5f, 17f, 19f, 17f)
+            }
             "mais" -> {
                 linha(12f, 6f, 12f, 18f); linha(6f, 12f, 18f, 12f)
             }

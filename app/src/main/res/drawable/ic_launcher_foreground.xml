@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loja: toldo verde/branco, vitrine branca e porta com seta de download.
+     Desenho proprio da DroidStore, sem copiar loja nenhuma. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- corpo da loja -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M36,50h36v24a5,5 0,0 1,-5 5H41a5,5 0,0 1,-5 -5z"/>
+    <!-- toldo em faixas -->
+    <path android:fillColor="#21C17A" android:pathData="M38,33h8L42,47H30z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M46,33h8v14H42z"/>
+    <path android:fillColor="#21C17A" android:pathData="M54,33h8l4,14H54z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M62,33h8l8,14H66z"/>
+    <!-- ondas do toldo -->
+    <path android:fillColor="#21C17A" android:pathData="M30,47a6,5 0,0 0,12 0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M42,47a6,5 0,0 0,12 0z"/>
+    <path android:fillColor="#21C17A" android:pathData="M54,47a6,5 0,0 0,12 0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M66,47a6,5 0,0 0,12 0z"/>
+    <!-- anteninhas do robozinho no topo do toldo -->
+    <path android:strokeColor="#21C17A" android:strokeWidth="3" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M47,31L43,25M61,31l4,-6"/>
+    <!-- porta -->
+    <path android:fillColor="#0B1220"
+        android:pathData="M46,79V63a8,8 0,0 1,16 0v16z"/>
+    <!-- seta de download na porta -->
+    <path android:strokeColor="#21C17A" android:strokeWidth="3.4" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,61v10M49.5,67L54,71.5L58.5,67"/>
+    <!-- base -->
+    <path android:fillColor="#2E7CF6"
+        android:pathData="M32,79h44a2,2 0,0 1,0 4H32a2,2 0,0 1,0 -4z"/>
+</vector>
