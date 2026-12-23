@@ -24,3 +24,15 @@ descrição e botão de instalar ou atualizar.
 
 O GitHub Actions gera o APK a cada push na `main` e publica a release
 `v<versão>` com o arquivo `droidstore-<versão>.apk`.
+
+## Versão 1.1
+
+- Visual no estilo da referência: busca, abas Destaques, Jogos, Apps,
+  Comunidade, Mods e Código, cartão de destaque, tendências, comunidade e
+  gerenciador de downloads.
+- Aba Configurações com Personalização: tema branco, escuro ou automático e
+  fonte Bricolage Grotesque (ou a padrão do aparelho).
+- Atualização por dentro do aplicativo, como no Baixar: verifica a release
+  mais recente no GitHub, baixa o APK e abre a instalação por cima.
+- Assinatura fixa a partir desta versão: quem tinha a 1.0 precisa desinstalar
+  uma vez e instalar a 1.1; depois atualiza por cima.

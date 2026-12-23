@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -44,18 +45,24 @@ data class AppDroidStore(
 
 class MainActivity : Activity() {
 
-    private val fundo = Color.parseColor("#0B0F14")
-    private val superficie = Color.parseColor("#161D27")
-    private val superficie2 = Color.parseColor("#1E2836")
-    private val texto = Color.parseColor("#F2F5F9")
-    private val textoFraco = Color.parseColor("#9AA7B8")
+    private var fundo = Color.parseColor("#0B0F14")
+    private var superficie = Color.parseColor("#161D27")
+    private var superficie2 = Color.parseColor("#1E2836")
+    private var texto = Color.parseColor("#F2F5F9")
+    private var textoFraco = Color.parseColor("#9AA7B8")
     private val destaque = Color.parseColor("#2E7CF6")
     private val verde = Color.parseColor("#21C17A")
+    private var temaAtual = "escuro"
+    private var fonteAtual = "bricolage"
+    private var fonteNormal: Typeface? = null
+    private var fonteNegrito: Typeface? = null
 
     private lateinit var raiz: FrameLayout
     private var categoriaAtual = "Todos"
     private var buscaAtual = ""
     private var emDetalhe = false
+    private var abaAtual = "Destaques"
+    private var telaAtual = "inicio"
 
     private val catalogoBase = listOf(
         AppDroidStore("Baixar", "Baixar-", "Ferramentas",
@@ -100,10 +107,59 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        carregarAparencia()
         raiz = FrameLayout(this)
         raiz.setBackgroundColor(fundo)
         setContentView(raiz)
         mostrarInicio()
+        verificarAtualizacaoSilenciosa()
+    }
+
+    private fun carregarAparencia() {
+        val prefs = getSharedPreferences("loja", MODE_PRIVATE)
+        temaAtual = prefs.getString("tema", "escuro") ?: "escuro"
+        fonteAtual = prefs.getString("fonte", "bricolage") ?: "bricolage"
+        val escuro = when (temaAtual) {
+            "branco" -> false
+            "automatico" -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            else -> true
+        }
+        if (escuro) {
+            fundo = Color.parseColor("#0B0F14"); superficie = Color.parseColor("#161D27")
+            superficie2 = Color.parseColor("#1E2836"); texto = Color.parseColor("#F2F5F9")
+            textoFraco = Color.parseColor("#9AA7B8")
+        } else {
+            fundo = Color.parseColor("#FFFFFF"); superficie = Color.parseColor("#F1F4F8")
+            superficie2 = Color.parseColor("#E2E8F0"); texto = Color.parseColor("#0F172A")
+            textoFraco = Color.parseColor("#5B6B7F")
+        }
+        fonteNormal = null; fonteNegrito = null
+        if (fonteAtual == "bricolage") {
+            try {
+                fonteNormal = Typeface.createFromAsset(assets, "fonts/bricolage_400.ttf")
+                fonteNegrito = Typeface.createFromAsset(assets, "fonts/bricolage_700.ttf")
+            } catch (e: Exception) {
+                fonteNormal = null; fonteNegrito = null
+            }
+        }
+        try {
+            window.statusBarColor = fundo
+            window.navigationBarColor = fundo
+        } catch (e: Exception) { }
+    }
+
+    private fun fonte(negrito: Boolean): Typeface =
+        if (negrito) fonteNegrito ?: Typeface.DEFAULT_BOLD else fonteNormal ?: Typeface.DEFAULT
+
+    private fun aplicarAparencia() {
+        carregarAparencia()
+        raiz.setBackgroundColor(fundo)
+        when (telaAtual) {
+            "configuracoes" -> mostrarConfiguracoes()
+            "personalizacao" -> mostrarPersonalizacao()
+            "downloads" -> mostrarDownloads()
+            else -> mostrarInicio()
+        }
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -122,7 +178,7 @@ class MainActivity : Activity() {
         t.text = txt
         t.textSize = tamanho
         t.setTextColor(cor)
-        if (negrito) t.typeface = Typeface.DEFAULT_BOLD
+        t.typeface = fonte(negrito)
         return t
     }
 
@@ -195,7 +251,7 @@ class MainActivity : Activity() {
         t.text = app.nome.trim().firstOrNull()?.uppercase() ?: "A"
         t.textSize = tamanho * 0.42f
         t.setTextColor(Color.WHITE)
-        t.typeface = Typeface.DEFAULT_BOLD
+        t.typeface = fonte(true)
         t.gravity = Gravity.CENTER
         t.background = fundoArredondado(app.cor, 18)
         t.layoutParams = LinearLayout.LayoutParams(dp(tamanho), dp(tamanho))
@@ -207,15 +263,47 @@ class MainActivity : Activity() {
         b.text = txt
         b.textSize = 14f
         b.setTextColor(corTexto)
-        b.typeface = Typeface.DEFAULT_BOLD
+        b.typeface = fonte(true)
         b.background = fundoArredondado(corFundo, 999)
         b.isAllCaps = false
         b.setPadding(dp(18), dp(8), dp(18), dp(8))
         return b
     }
 
+    private fun estrutura(conteudo: View, abaInferior: String): View {
+        val moldura = LinearLayout(this)
+        moldura.orientation = LinearLayout.VERTICAL
+        moldura.setBackgroundColor(fundo)
+        val lpConteudo = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        conteudo.layoutParams = lpConteudo
+        moldura.addView(conteudo)
+        val barra = LinearLayout(this)
+        barra.orientation = LinearLayout.HORIZONTAL
+        barra.setBackgroundColor(superficie)
+        barra.setPadding(dp(8), dp(8), dp(8), dp(10))
+        val itens = listOf(
+            "Início" to "inicio", "Downloads" to "downloads", "Configurações" to "configuracoes"
+        )
+        for ((rotulo, tela) in itens) {
+            val b = botao(rotulo, if (tela == abaInferior) destaque else superficie,
+                if (tela == abaInferior) Color.WHITE else texto)
+            b.layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
+            b.setOnClickListener {
+                when (tela) {
+                    "downloads" -> mostrarDownloads()
+                    "configuracoes" -> mostrarConfiguracoes()
+                    else -> mostrarInicio()
+                }
+            }
+            barra.addView(b)
+        }
+        moldura.addView(barra)
+        return moldura
+    }
+
     private fun mostrarInicio() {
         emDetalhe = false
+        telaAtual = "inicio"
         raiz.removeAllViews()
         val rolagem = ScrollView(this)
         rolagem.isFillViewport = true
@@ -231,7 +319,7 @@ class MainActivity : Activity() {
         tituloBloco.orientation = LinearLayout.VERTICAL
         tituloBloco.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         tituloBloco.addView(textoView("DroidStore", 30f, texto, true))
-        tituloBloco.addView(textoView("Os aplicativos do Fernando", 14f, textoFraco))
+        tituloBloco.addView(textoView("Descubra o melhor do Android", 14f, textoFraco))
         cabecalho.addView(tituloBloco)
         val btnAdicionar = botao("+ Adicionar", destaque)
         btnAdicionar.setOnClickListener { dialogoAdicionar() }
@@ -239,10 +327,11 @@ class MainActivity : Activity() {
         coluna.addView(cabecalho)
 
         val busca = EditText(this)
-        busca.hint = "Buscar aplicativo"
+        busca.hint = "Buscar apps, jogos, mods e emuladores..."
         busca.setHintTextColor(textoFraco)
         busca.setTextColor(texto)
-        busca.textSize = 16f
+        busca.textSize = 15f
+        busca.typeface = fonte(false)
         busca.background = fundoArredondado(superficie, 999)
         busca.setPadding(dp(18), dp(12), dp(18), dp(12))
         busca.setSingleLine(true)
@@ -252,26 +341,26 @@ class MainActivity : Activity() {
         if (buscaAtual.isNotEmpty()) busca.setText(buscaAtual)
         coluna.addView(busca)
 
-        val categorias = listOf("Todos") + catalogo().map { it.categoria }.distinct().sorted()
-        val faixaCategorias = HorizontalScrollView(this)
-        faixaCategorias.isHorizontalScrollBarEnabled = false
-        val linhaCategorias = LinearLayout(this)
-        linhaCategorias.orientation = LinearLayout.HORIZONTAL
-        linhaCategorias.setPadding(0, dp(14), 0, dp(4))
-        for (cat in categorias) {
-            val chip = botao(cat, if (cat == categoriaAtual) destaque else superficie,
-                if (cat == categoriaAtual) Color.WHITE else texto)
+        val abas = listOf("Destaques", "Jogos", "Apps", "Comunidade", "Mods", "Código")
+        val faixaAbas = HorizontalScrollView(this)
+        faixaAbas.isHorizontalScrollBarEnabled = false
+        val linhaAbas = LinearLayout(this)
+        linhaAbas.orientation = LinearLayout.HORIZONTAL
+        linhaAbas.setPadding(0, dp(14), 0, dp(4))
+        for (aba in abas) {
+            val chip = botao(aba, if (aba == abaAtual) destaque else superficie,
+                if (aba == abaAtual) Color.WHITE else texto)
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             lp.rightMargin = dp(8)
             chip.layoutParams = lp
             chip.setOnClickListener {
-                categoriaAtual = cat
+                abaAtual = aba
                 mostrarInicio()
             }
-            linhaCategorias.addView(chip)
+            linhaAbas.addView(chip)
         }
-        faixaCategorias.addView(linhaCategorias)
-        coluna.addView(faixaCategorias)
+        faixaAbas.addView(linhaAbas)
+        coluna.addView(faixaAbas)
 
         val listaContainer = LinearLayout(this)
         listaContainer.orientation = LinearLayout.VERTICAL
@@ -279,38 +368,91 @@ class MainActivity : Activity() {
 
         fun preencher() {
             listaContainer.removeAllViews()
-            val filtrados = catalogo().filter {
-                (categoriaAtual == "Todos" || it.categoria == categoriaAtual) &&
-                    (buscaAtual.isBlank() || it.nome.contains(buscaAtual, true) ||
-                        it.descricao.contains(buscaAtual, true))
+            val todos = catalogo()
+            val porBusca = todos.filter {
+                buscaAtual.isBlank() || it.nome.contains(buscaAtual, true) ||
+                    it.descricao.contains(buscaAtual, true) || it.categoria.contains(buscaAtual, true)
             }
-            if (categoriaAtual == "Todos" && buscaAtual.isBlank()) {
-                val rotulo = textoView("Destaques", 19f, texto, true)
-                rotulo.setPadding(0, dp(14), 0, dp(10))
-                listaContainer.addView(rotulo)
-                val faixa = HorizontalScrollView(this)
-                faixa.isHorizontalScrollBarEnabled = false
-                val linha = LinearLayout(this)
-                linha.orientation = LinearLayout.HORIZONTAL
-                for (app in filtrados.filter { it.destaque }) {
-                    linha.addView(cartaoDestaque(app))
+            if (buscaAtual.isNotBlank()) {
+                listaContainer.addView(rotuloSecao("Resultados"))
+                if (porBusca.isEmpty()) listaContainer.addView(textoVazio("Nenhum aplicativo encontrado."))
+                for (app in porBusca) listaContainer.addView(linhaApp(app))
+                return
+            }
+            when (abaAtual) {
+                "Jogos" -> {
+                    listaContainer.addView(rotuloSecao("Jogos"))
+                    val jogos = todos.filter { it.categoria == "Jogos" }
+                    if (jogos.isEmpty()) {
+                        listaContainer.addView(textoVazio("Nenhum jogo na loja ainda. Toque em + Adicionar para colocar o primeiro."))
+                    }
+                    for (app in jogos) listaContainer.addView(linhaApp(app))
                 }
-                faixa.addView(linha)
-                listaContainer.addView(faixa)
-            }
-            val rotulo2 = textoView(
-                if (categoriaAtual == "Todos") "Todos os aplicativos" else categoriaAtual,
-                19f, texto, true
-            )
-            rotulo2.setPadding(0, dp(20), 0, dp(6))
-            listaContainer.addView(rotulo2)
-            if (filtrados.isEmpty()) {
-                val vazio = textoView("Nenhum aplicativo encontrado.", 15f, textoFraco)
-                vazio.setPadding(0, dp(16), 0, dp(16))
-                listaContainer.addView(vazio)
-            }
-            for (app in filtrados) {
-                listaContainer.addView(linhaApp(app))
+                "Mods" -> {
+                    listaContainer.addView(rotuloSecao("Mods"))
+                    val mods = todos.filter { it.categoria == "Mods" }
+                    if (mods.isEmpty()) {
+                        listaContainer.addView(textoVazio("Nenhum mod na loja ainda. Toque em + Adicionar para colocar o primeiro."))
+                    }
+                    for (app in mods) listaContainer.addView(linhaApp(app))
+                }
+                "Comunidade" -> {
+                    listaContainer.addView(rotuloSecao("Comunidade"))
+                    listaContainer.addView(textoVazio("Aplicativos escolhidos para a comunidade da DroidStore."))
+                    for (app in todos.filter { it.destaque }) listaContainer.addView(cartaoComunidade(app))
+                }
+                "Código" -> {
+                    listaContainer.addView(rotuloSecao("Código aberto"))
+                    listaContainer.addView(textoVazio("Repositórios dos aplicativos no GitHub."))
+                    for (app in todos) listaContainer.addView(linhaCodigo(app))
+                }
+                "Apps" -> {
+                    val categorias = listOf("Todos") + todos.map { it.categoria }.distinct().sorted()
+                    val faixa = HorizontalScrollView(this)
+                    faixa.isHorizontalScrollBarEnabled = false
+                    val linha = LinearLayout(this)
+                    linha.orientation = LinearLayout.HORIZONTAL
+                    linha.setPadding(0, dp(10), 0, dp(2))
+                    for (cat in categorias) {
+                        val chip = botao(cat, if (cat == categoriaAtual) destaque else superficie,
+                            if (cat == categoriaAtual) Color.WHITE else texto)
+                        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        lp.rightMargin = dp(8)
+                        chip.layoutParams = lp
+                        chip.setOnClickListener {
+                            categoriaAtual = cat
+                            mostrarInicio()
+                        }
+                        linha.addView(chip)
+                    }
+                    faixa.addView(linha)
+                    listaContainer.addView(faixa)
+                    listaContainer.addView(rotuloSecao(if (categoriaAtual == "Todos") "Todos os aplicativos" else categoriaAtual))
+                    val filtrados = todos.filter { categoriaAtual == "Todos" || it.categoria == categoriaAtual }
+                    if (filtrados.isEmpty()) listaContainer.addView(textoVazio("Nenhum aplicativo encontrado."))
+                    for (app in filtrados) listaContainer.addView(linhaApp(app))
+                }
+                else -> {
+                    val destaques = todos.filter { it.destaque }
+                    if (destaques.isNotEmpty()) listaContainer.addView(cartaoHeroi(destaques.first()))
+                    listaContainer.addView(rotuloSecao("Tendências da Semana"))
+                    val faixa = HorizontalScrollView(this)
+                    faixa.isHorizontalScrollBarEnabled = false
+                    val linha = LinearLayout(this)
+                    linha.orientation = LinearLayout.HORIZONTAL
+                    for (app in destaques.drop(1)) linha.addView(cartaoDestaque(app))
+                    faixa.addView(linha)
+                    listaContainer.addView(faixa)
+                    listaContainer.addView(rotuloSecao("Comunidade"))
+                    for (app in destaques.take(3)) listaContainer.addView(cartaoComunidade(app))
+                    val ultimo = ultimoDownload()
+                    if (ultimo != null) {
+                        listaContainer.addView(rotuloSecao("Gerenciador de downloads"))
+                        listaContainer.addView(cartaoDownload(ultimo))
+                    }
+                    listaContainer.addView(rotuloSecao("Todos os aplicativos"))
+                    for (app in todos) listaContainer.addView(linhaApp(app))
+                }
             }
         }
         preencher()
@@ -324,7 +466,86 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        raiz.addView(rolagem)
+        raiz.addView(estrutura(rolagem, "inicio"))
+    }
+
+    private fun rotuloSecao(txt: String): TextView {
+        val t = textoView(txt, 19f, texto, true)
+        t.setPadding(0, dp(20), 0, dp(10))
+        return t
+    }
+
+    private fun textoVazio(txt: String): TextView {
+        val t = textoView(txt, 15f, textoFraco)
+        t.setPadding(0, dp(6), 0, dp(14))
+        t.setLineSpacing(0f, 1.25f)
+        return t
+    }
+
+    private fun cartaoHeroi(app: AppDroidStore): View {
+        val cartao = LinearLayout(this)
+        cartao.orientation = LinearLayout.VERTICAL
+        val gradiente = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#123B2A"), Color.parseColor("#0E7490"), Color.parseColor("#1E3A5F"))
+        )
+        gradiente.cornerRadius = dp(22).toFloat()
+        cartao.background = gradiente
+        cartao.setPadding(dp(18), dp(16), dp(18), dp(18))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(14)
+        cartao.layoutParams = lp
+        val selo = textoView("Exclusivo DroidStore", 12f, Color.WHITE, true)
+        selo.background = fundoArredondado(verde, 999)
+        selo.setPadding(dp(10), dp(4), dp(10), dp(4))
+        val linhaSelo = LinearLayout(this)
+        linhaSelo.addView(selo)
+        cartao.addView(linhaSelo)
+        val nome = textoView(app.nome, 26f, Color.WHITE, true)
+        nome.setPadding(0, dp(42), 0, dp(2))
+        cartao.addView(nome)
+        cartao.addView(textoView(app.categoria, 14f, Color.parseColor("#D7E3F4")))
+        val btn = botao(if (instalado(app)) "Abrir" else "Instalar", destaque)
+        val lpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44))
+        lpBtn.topMargin = dp(14)
+        btn.layoutParams = lpBtn
+        btn.setOnClickListener { if (instalado(app)) abrirApp(app) else mostrarDetalhe(app) }
+        cartao.addView(btn)
+        cartao.setOnClickListener { mostrarDetalhe(app) }
+        return cartao
+    }
+
+    private fun cartaoComunidade(app: AppDroidStore): View {
+        val cartao = LinearLayout(this)
+        cartao.orientation = LinearLayout.HORIZONTAL
+        cartao.gravity = Gravity.CENTER_VERTICAL
+        cartao.background = fundoArredondado(superficie, 18)
+        cartao.setPadding(dp(14), dp(12), dp(14), dp(12))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(10)
+        cartao.layoutParams = lp
+        cartao.addView(iconeApp(app, 48))
+        val bloco = LinearLayout(this)
+        bloco.orientation = LinearLayout.VERTICAL
+        bloco.setPadding(dp(12), 0, dp(8), 0)
+        bloco.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        bloco.addView(textoView(app.nome, 16f, texto, true))
+        val desc = textoView(app.descricao, 13f, textoFraco)
+        desc.maxLines = 2
+        bloco.addView(desc)
+        cartao.addView(bloco)
+        cartao.addView(botao(if (instalado(app)) "Abrir" else "Instalar",
+            if (instalado(app)) superficie2 else destaque))
+        cartao.setOnClickListener { mostrarDetalhe(app) }
+        return cartao
+    }
+
+    private fun linhaCodigo(app: AppDroidStore): View {
+        val linha = linhaApp(app)
+        linha.setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Cysarnujon/${app.repo}")))
+        }
+        return linha
     }
 
     private fun cartaoDestaque(app: AppDroidStore): View {
@@ -385,6 +606,7 @@ class MainActivity : Activity() {
 
     private fun mostrarDetalhe(app: AppDroidStore) {
         emDetalhe = true
+        telaAtual = "detalhe"
         raiz.removeAllViews()
         val rolagem = ScrollView(this)
         val coluna = LinearLayout(this)
@@ -496,7 +718,7 @@ class MainActivity : Activity() {
             }
         }
 
-        raiz.addView(rolagem)
+        raiz.addView(estrutura(rolagem, "inicio"))
     }
 
     private data class Release(val tag: String, val apkUrl: String?, val nomeArquivo: String?)
@@ -585,6 +807,7 @@ class MainActivity : Activity() {
                     btn.isEnabled = true
                     barra.visibility = View.GONE
                     status.text = "Download pronto. Confirme a instalação."
+                    registrarDownload(app.nome, "Baixado · ${release.tag} · aguardando instalação")
                     val uri = FileProvider.getUriForFile(this, "com.cysarnujon.droidstore.fileprovider", destino)
                     val intent = Intent(Intent.ACTION_VIEW)
                     intent.setDataAndType(uri, "application/vnd.android.package-archive")
@@ -597,8 +820,266 @@ class MainActivity : Activity() {
                     btn.isEnabled = true
                     barra.visibility = View.GONE
                     status.text = "Não consegui baixar. Confira a internet e tente de novo."
+                    registrarDownload(app.nome, "Falhou · confira a internet")
                 }
             }
+        }
+    }
+
+    private fun telaSimples(titulo: String, abaInferior: String): LinearLayout {
+        raiz.removeAllViews()
+        val rolagem = ScrollView(this)
+        rolagem.isFillViewport = true
+        val coluna = LinearLayout(this)
+        coluna.orientation = LinearLayout.VERTICAL
+        coluna.setPadding(dp(16), dp(20), dp(16), dp(28))
+        rolagem.addView(coluna)
+        coluna.addView(textoView(titulo, 28f, texto, true))
+        raiz.addView(estrutura(rolagem, abaInferior))
+        return coluna
+    }
+
+    private fun itemConfiguracao(
+        titulo: String, subtitulo: String, acao: () -> Unit
+    ): View {
+        val cartao = LinearLayout(this)
+        cartao.orientation = LinearLayout.HORIZONTAL
+        cartao.gravity = Gravity.CENTER_VERTICAL
+        cartao.background = fundoArredondado(superficie, 18)
+        cartao.setPadding(dp(16), dp(14), dp(16), dp(14))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(10)
+        cartao.layoutParams = lp
+        val bloco = LinearLayout(this)
+        bloco.orientation = LinearLayout.VERTICAL
+        bloco.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        bloco.addView(textoView(titulo, 17f, texto, true))
+        if (subtitulo.isNotEmpty()) bloco.addView(textoView(subtitulo, 13f, textoFraco))
+        cartao.addView(bloco)
+        cartao.addView(textoView("›", 24f, textoFraco, true))
+        cartao.setOnClickListener { acao() }
+        return cartao
+    }
+
+    private fun mostrarConfiguracoes() {
+        emDetalhe = false
+        telaAtual = "configuracoes"
+        val coluna = telaSimples("Configurações", "configuracoes")
+        coluna.addView(itemConfiguracao("Personalização", "Tema branco ou escuro e fonte Bricolage Grotesque") {
+            mostrarPersonalizacao()
+        })
+        coluna.addView(itemConfiguracao("Atualizar o aplicativo", "Versão instalada: ${versaoAtual()}") {
+            mostrarAtualizacao()
+        })
+        coluna.addView(itemConfiguracao("Gerenciador de downloads", "Downloads feitos pela loja") {
+            mostrarDownloads()
+        })
+        coluna.addView(itemConfiguracao("Adicionar aplicativo", "Colocar outro aplicativo seu na loja") {
+            dialogoAdicionar()
+        })
+        coluna.addView(itemConfiguracao("Sobre a DroidStore", "A loja de aplicativos do Fernando") {
+            AlertDialog.Builder(this)
+                .setTitle("DroidStore")
+                .setMessage("Versão ${versaoAtual()}\n\nOs aplicativos do Fernando num lugar só, com instalação e atualização pelo GitHub.")
+                .setPositiveButton("Fechar", null)
+                .show()
+        })
+    }
+
+    private fun opcaoEscolha(rotulo: String, selecionada: Boolean, acao: () -> Unit): View {
+        val b = botao((if (selecionada) "● " else "○ ") + rotulo,
+            if (selecionada) destaque else superficie,
+            if (selecionada) Color.WHITE else texto)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
+        lp.topMargin = dp(10)
+        b.layoutParams = lp
+        b.gravity = Gravity.CENTER_VERTICAL
+        b.setOnClickListener { acao() }
+        return b
+    }
+
+    private fun mostrarPersonalizacao() {
+        emDetalhe = false
+        telaAtual = "personalizacao"
+        val coluna = telaSimples("Personalização", "configuracoes")
+        val voltar = botao("‹ Configurações", superficie, texto)
+        val lpVoltar = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lpVoltar.topMargin = dp(12)
+        voltar.layoutParams = lpVoltar
+        voltar.setOnClickListener { mostrarConfiguracoes() }
+        val linhaVoltar = LinearLayout(this)
+        linhaVoltar.addView(voltar)
+        coluna.addView(linhaVoltar)
+
+        coluna.addView(rotuloSecao("Tema"))
+        val temas = listOf(
+            "branco" to "Branco", "escuro" to "Escuro", "automatico" to "Automático (segue o aparelho)"
+        )
+        for ((valor, rotulo) in temas) {
+            coluna.addView(opcaoEscolha(rotulo, temaAtual == valor) {
+                getSharedPreferences("loja", MODE_PRIVATE).edit().putString("tema", valor).apply()
+                aplicarAparencia()
+            })
+        }
+        coluna.addView(rotuloSecao("Fonte"))
+        val fontes = listOf(
+            "bricolage" to "Bricolage Grotesque", "padrao" to "Padrão do aparelho"
+        )
+        for ((valor, rotulo) in fontes) {
+            coluna.addView(opcaoEscolha(rotulo, fonteAtual == valor) {
+                getSharedPreferences("loja", MODE_PRIVATE).edit().putString("fonte", valor).apply()
+                aplicarAparencia()
+            })
+        }
+        val previa = textoView("Prévia: DroidStore — Descubra o melhor do Android", 17f, texto, true)
+        previa.setPadding(0, dp(22), 0, 0)
+        coluna.addView(previa)
+    }
+
+    private fun versaoAtual(): String =
+        try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.1" } catch (e: Exception) { "1.1" }
+
+    private fun mostrarAtualizacao() {
+        emDetalhe = false
+        telaAtual = "configuracoes"
+        val coluna = telaSimples("Atualizar o aplicativo", "configuracoes")
+        val voltar = botao("‹ Configurações", superficie, texto)
+        val lpVoltar = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lpVoltar.topMargin = dp(12)
+        voltar.layoutParams = lpVoltar
+        voltar.setOnClickListener { mostrarConfiguracoes() }
+        val linhaVoltar = LinearLayout(this)
+        linhaVoltar.addView(voltar)
+        coluna.addView(linhaVoltar)
+        val info = textoView("Versão instalada: ${versaoAtual()}", 16f, texto)
+        info.setPadding(0, dp(18), 0, 0)
+        coluna.addView(info)
+        val status = textoView("Toque em verificar para procurar uma versão nova no GitHub.", 14f, textoFraco)
+        status.setPadding(0, dp(8), 0, 0)
+        coluna.addView(status)
+        val barra = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        barra.max = 100
+        barra.visibility = View.GONE
+        val lpBarra = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lpBarra.topMargin = dp(12)
+        barra.layoutParams = lpBarra
+        coluna.addView(barra)
+        val btn = botao("Verificar atualização", destaque)
+        val lpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
+        lpBtn.topMargin = dp(16)
+        btn.layoutParams = lpBtn
+        coluna.addView(btn)
+        btn.setOnClickListener {
+            val loja = catalogoBase.first { it.repo == "DroidStore" }
+            btn.isEnabled = false
+            status.text = "Procurando versão nova…"
+            thread {
+                val release = buscarRelease("DroidStore")
+                runOnUiThread {
+                    btn.isEnabled = true
+                    when {
+                        release?.apkUrl == null ->
+                            status.text = "Nenhuma versão nova publicada ainda."
+                        release.tag.removePrefix("v") == versaoAtual() ->
+                            status.text = "Você já está na versão mais recente (${versaoAtual()})."
+                        else -> {
+                            status.text = "Versão ${release.tag} disponível. Baixando…"
+                            baixarEInstalar(loja, btn, status, barra)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun verificarAtualizacaoSilenciosa() {
+        val prefs = getSharedPreferences("loja", MODE_PRIVATE)
+        val agora = System.currentTimeMillis()
+        if (agora - prefs.getLong("ultimaVerificacao", 0L) < 24L * 60 * 60 * 1000) return
+        prefs.edit().putLong("ultimaVerificacao", agora).apply()
+        thread {
+            val release = buscarRelease("DroidStore")
+            if (release?.apkUrl != null && release.tag.removePrefix("v") != versaoAtual()) {
+                runOnUiThread {
+                    AlertDialog.Builder(this)
+                        .setTitle("Versão nova da DroidStore")
+                        .setMessage("A versão ${release.tag} está disponível. Atualizar por dentro do aplicativo?")
+                        .setPositiveButton("Atualizar") { _, _ -> mostrarAtualizacao() }
+                        .setNegativeButton("Depois", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private data class RegistroDownload(val nome: String, val estado: String, val quando: Long)
+
+    private fun registrarDownload(nome: String, estado: String) {
+        val prefs = getSharedPreferences("loja", MODE_PRIVATE)
+        val arr = try { JSONArray(prefs.getString("downloads", "[]") ?: "[]") } catch (e: Exception) { JSONArray() }
+        val novo = JSONArray()
+        val o = JSONObject()
+        o.put("nome", nome); o.put("estado", estado); o.put("quando", System.currentTimeMillis())
+        novo.put(o)
+        for (i in 0 until minOf(arr.length(), 19)) novo.put(arr.getJSONObject(i))
+        prefs.edit().putString("downloads", novo.toString()).apply()
+    }
+
+    private fun downloadsRegistrados(): List<RegistroDownload> {
+        val prefs = getSharedPreferences("loja", MODE_PRIVATE)
+        val lista = mutableListOf<RegistroDownload>()
+        try {
+            val arr = JSONArray(prefs.getString("downloads", "[]") ?: "[]")
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                lista.add(RegistroDownload(o.optString("nome"), o.optString("estado"), o.optLong("quando")))
+            }
+        } catch (e: Exception) { }
+        return lista
+    }
+
+    private fun ultimoDownload(): RegistroDownload? = downloadsRegistrados().firstOrNull()
+
+    private fun cartaoDownload(registro: RegistroDownload): View {
+        val cartao = LinearLayout(this)
+        cartao.orientation = LinearLayout.VERTICAL
+        cartao.background = fundoArredondado(superficie, 18)
+        cartao.setPadding(dp(16), dp(14), dp(16), dp(14))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(10)
+        cartao.layoutParams = lp
+        cartao.addView(textoView(registro.nome, 16f, texto, true))
+        cartao.addView(textoView(registro.estado, 13f, textoFraco))
+        cartao.setOnClickListener { mostrarDownloads() }
+        return cartao
+    }
+
+    private fun mostrarDownloads() {
+        emDetalhe = false
+        telaAtual = "downloads"
+        val coluna = telaSimples("Downloads", "downloads")
+        val lista = downloadsRegistrados()
+        if (lista.isEmpty()) {
+            coluna.addView(textoVazio("Nenhum download feito pela loja ainda."))
+        }
+        for (registro in lista) {
+            val cartao = cartaoDownload(registro)
+            cartao.setOnClickListener(null)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(10)
+            cartao.layoutParams = lp
+            coluna.addView(cartao)
+        }
+        if (lista.isNotEmpty()) {
+            val btnLimpar = botao("Limpar lista", superficie2, texto)
+            val lpBtn = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+            lpBtn.topMargin = dp(14)
+            btnLimpar.layoutParams = lpBtn
+            btnLimpar.setOnClickListener {
+                getSharedPreferences("loja", MODE_PRIVATE).edit().remove("downloads").apply()
+                mostrarDownloads()
+            }
+            coluna.addView(btnLimpar)
         }
     }
 
@@ -610,6 +1091,7 @@ class MainActivity : Activity() {
             val e = EditText(this)
             e.hint = rotulo
             e.setSingleLine(true)
+            e.typeface = fonte(false)
             coluna.addView(e)
             return e
         }
@@ -641,7 +1123,9 @@ class MainActivity : Activity() {
 
     override fun onBackPressed() {
         // volta para a vitrine quando está numa página de aplicativo
-        if (emDetalhe) {
+        if (emDetalhe || telaAtual == "personalizacao") {
+            if (telaAtual == "personalizacao") mostrarConfiguracoes() else mostrarInicio()
+        } else if (telaAtual != "inicio") {
             mostrarInicio()
         } else {
             super.onBackPressed()
