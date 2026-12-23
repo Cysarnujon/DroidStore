@@ -18,7 +18,7 @@ import java.io.File
 import kotlin.concurrent.thread
 
 // Módulo de configurações, na ordem da pesquisa das lojas:
-// Atualizações → Downloads → Personalização → Fontes → Notificações → Sobre.
+// Atualizações → Downloads → Personalização → Fontes → Notificações → Backup → Sobre.
 // Bloco só com o título; detalhe só dentro da opção aberta.
 
 const val CODIGO_ESCOLHER_PASTA = 4102
@@ -84,6 +84,7 @@ fun MainActivity.mostrarConfiguracoes() {
     coluna.addView(itemConfiguracao("Personalização") { mostrarPersonalizacao() })
     coluna.addView(itemConfiguracao("Fontes") { mostrarFontes() })
     coluna.addView(itemConfiguracao("Notificações") { mostrarNotificacoes() })
+    coluna.addView(itemConfiguracao("Backup") { mostrarBackup() })
     coluna.addView(itemConfiguracao("Sobre") { mostrarSobre() })
 }
 
@@ -99,7 +100,7 @@ fun MainActivity.botaoVoltarConfiguracoes(): View {
 }
 
 fun MainActivity.versaoAtual(): String =
-    try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3" } catch (e: Exception) { "1.3" }
+    try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.4" } catch (e: Exception) { "1.4" }
 
 fun MainActivity.estaNoWifi(): Boolean {
     return try {

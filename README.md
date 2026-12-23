@@ -73,3 +73,12 @@ O GitHub Actions gera o APK a cada push na `main` e publica a release
   escolhida.
 - Ícone novo do aplicativo, com cara de loja (toldo, vitrine e porta com
   seta de download), adaptativo; desenho próprio, sem copiar a Play Store.
+
+## Versão 1.4
+
+- Configurações ganhou o bloco Backup (só o título, detalhe dentro):
+  exportar/importar os dados da loja — favoritos e avaliações, comentários,
+  aplicativos adicionados, configurações e os APKs enviados pelo botão +
+  (lista e arquivos). O backup completo leva também o APK dos aplicativos
+  do catálogo instalados no aparelho, quando legível; ao importar, esses
+  APKs ficam guardados na tela de Backup para instalar.

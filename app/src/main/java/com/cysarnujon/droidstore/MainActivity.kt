@@ -50,6 +50,7 @@ class MainActivity : Activity() {
     internal var telaAtual = "inicio"
     internal var tipoAtual = "Todos"
     internal var categoriaExpandidaLateral = ""
+    internal var mensagemBackup = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +69,12 @@ class MainActivity : Activity() {
         }
         if (requestCode == CODIGO_ESCOLHER_PASTA && resultCode == RESULT_OK) {
             data?.data?.let { processarPastaEscolhida(it) }
+        }
+        if (requestCode == CODIGO_EXPORTAR_BACKUP && resultCode == RESULT_OK) {
+            data?.data?.let { processarExportarBackup(it) }
+        }
+        if (requestCode == CODIGO_IMPORTAR_BACKUP && resultCode == RESULT_OK) {
+            data?.data?.let { processarImportarBackup(it) }
         }
     }
 
